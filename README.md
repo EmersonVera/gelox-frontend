@@ -1,8 +1,8 @@
 # 🍦 GELOX — Frontend
 
-> Sistema de gestión de inventarios y ventas para la heladería **Mágico Sabor**
+> Plataforma SaaS multi-distribuidora para la gestión de distribuidoras de helados. La distribuidora piloto es **Mágico Sabor**.
 
-GELOX es una aplicación web diseñada para centralizar y digitalizar las operaciones diarias de la heladería: control de stock, pedidos a proveedores, despacho a comerciantes, ventas por ventanilla y reportes financieros. Este repositorio contiene **únicamente el frontend**; el backend vive en el repositorio `gelox-backend`.
+GELOX centraliza la operación diaria de cada distribuidora: inventario y catálogo multimarca, proveedores y pedidos, recomendación de compras, ventas por ventanilla y rurales, planillas, crédito y liquidación de comerciantes, reportes exportables, asistente de voz y una landing pública por distribuidora. El equipo RESET administra la plataforma como Superadministrador (distribuidoras, planes y cuotas, panel consolidado y auditoría). Este repositorio contiene **solo el frontend**; el backend está en `gelox-backend`.
 
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
@@ -20,10 +20,9 @@ GELOX es una aplicación web diseñada para centralizar y digitalizar las operac
 5. [Variables de entorno](#-variables-de-entorno)
 6. [Instalación y ejecución local](#-instalación-y-ejecución-local)
 7. [Estructura de carpetas](#-estructura-de-carpetas)
-8. [Capturas de pantalla](#-capturas-de-pantalla)
-9. [Conexión con el backend](#-conexión-con-el-backend)
+8. [Conexión con el backend](#-conexión-con-el-backend)
+9. [Despliegue](#-despliegue)
 10. [Equipo de desarrollo](#-equipo-de-desarrollo)
-11. [Licencia](#-licencia)
 
 ---
 
@@ -33,13 +32,14 @@ GELOX es una aplicación web diseñada para centralizar y digitalizar las operac
 |---|---|---|
 | **React** | 19 | Biblioteca principal de UI |
 | **Vite** | 8 | Bundler y servidor de desarrollo |
-| **React Router DOM** | 7 | Enrutamiento SPA con rutas anidadas y protegidas |
-| **Firebase SDK** | 12 | Autenticación de usuarios (cliente) |
-| **Axios** | 1.16 | Cliente HTTP con interceptor JWT |
-| **Recharts** | 3 | Gráficos de barras, dona e indicadores |
-| **React Hook Form** | 7 | Gestión de formularios |
-| **Yup** | 1 | Validación de esquemas de formularios |
+| **React Router DOM** | 7 | Rutas anidadas y protegidas por rol |
+| **Firebase SDK** | 12 | Autenticación de usuarios |
+| **Axios** | 1.16 | Cliente HTTP con interceptor de token |
+| **Recharts** | 3 | Gráficas de reportes, dashboard y panel de la plataforma |
+| **React Hook Form** + **Yup** | 7 / 1 | Formularios y validación |
 | **Tailwind CSS** | 4 | Estilos utilitarios |
+| **Web Speech API** | — | Reconocimiento y síntesis de voz del asistente (navegador) |
+| **pnpm** | — | Gestor de paquetes (`pnpm-lock.yaml`; también funciona con npm) |
 
 ---
 
@@ -47,193 +47,159 @@ GELOX es una aplicación web diseñada para centralizar y digitalizar las operac
 
 ### Autenticación
 
-El flujo de autenticación usa **Firebase Authentication** como proveedor de identidad:
+1. El usuario inicia sesión en `/login` con correo y contraseña (Firebase Authentication).
+2. `AuthContext` guarda el usuario, el token y el perfil (rol y distribuidora).
+3. El interceptor de Axios (`src/api/axiosConfig.js`) envía el token en cada petición.
+4. Si la distribuidora del usuario está suspendida o inactiva, el backend responde 403 y la app muestra `/distribuidora-bloqueada` con el contacto de soporte.
 
-1. El usuario inicia sesión en `/login` con correo y contraseña.
-2. Firebase SDK valida las credenciales y devuelve un **ID Token** (JWT).
-3. El `AuthContext` almacena el usuario, el token y el perfil (incluyendo el rol) en el estado global de React.
-4. Cada petición HTTP al backend adjunta automáticamente el token mediante un interceptor de Axios (ver `src/api/axiosConfig.js`).
-5. El backend valida el token en cada endpoint protegido.
-
-**Cierre de sesión automático:**
-- Si el usuario lleva **30 minutos sin actividad** (sin mover el ratón, teclear, hacer clic, etc.), la sesión se cierra automáticamente.
-- Si el usuario cierra la pestaña por más de **24 horas**, también se cierra la sesión al volver.
+**Cierre de sesión automático:** a los **30 minutos** sin actividad, o al volver después de tener la pestaña cerrada más de **24 horas**.
 
 ### Control de acceso por rol
 
-El `AuthContext` (`src/context/AuthContext.jsx`) expone el rol del usuario autenticado. El componente `ProtectedRoute` (`src/routes/ProtectedRoute.jsx`) recibe un array de roles permitidos y sigue este flujo:
+`ProtectedRoute` (`src/routes/ProtectedRoute.jsx`) recibe los roles permitidos (`rolesPermitidos`):
 
 ```
-¿Cargando autenticación? → Spinner de espera
-¿Sin usuario?           → Redirige a /login
-¿Rol no permitido?      → Redirige a /no-autorizado
-✅ Todo correcto        → Renderiza la página
+¿Cargando autenticación? → Spinner
+¿Sin usuario?           → /login
+¿Rol no permitido?      → /no-autorizado
+✅ Correcto             → Renderiza la página
 ```
 
-### Organización de rutas
+### Organización de rutas (`src/routes/AppRouter.jsx`)
 
-Las rutas están definidas en `src/routes/AppRouter.jsx` con tres bloques de rutas protegidas, cada uno envuelto en su propio `<ProtectedRoute allowedRoles={[...]}>`:
+- **Públicas:** `/login`, `/recuperar-contrasena`, `/restablecer-contrasena`, `/landing`, `/tienda/:subdominio`, `/distribuidora-bloqueada`
+- **Superadministrador:** `/plataforma/*`
+- **Gerente:** `/dashboard/gerente`, `/usuarios`, `/reportes`, `/cierres-caja`, `/ajustes/identidad`, `/ajustes/liquidacion`
+- **Gerente e Inventarios:** `/inventarios/*`
+- **Gerente y Ventas:** `/ventas/*`
 
-- **Rutas públicas:** `/login`, `/recuperar-contrasena`, `/restablecer-contrasena`, `/landing`
-- **Rutas de Gerente:** `/dashboard/gerente`, `/usuarios`, `/reportes`, `/cierres-caja`
-- **Rutas de Inventarios:** `/inventarios/*` (accesibles por Gerente e Inventarios)
-- **Rutas de Ventas:** `/ventas/*` (accesibles por Gerente y Ventas)
+### Mensajes de error compartidos
+
+`src/utils/errores.js` traduce los errores del backend. Por ejemplo, el 409 de cuota del plan se muestra como «Cuota del plan alcanzada: usuarios (3 de 3). Contacta al Superadministrador para cambiar de plan.»
 
 ---
 
 ## 📦 Módulos del sistema
 
 ### 🔐 Autenticación
-**Ruta:** `/login`, `/recuperar-contrasena`, `/restablecer-contrasena` · **Roles:** Público
+**Rutas:** `/login`, `/recuperar-contrasena`, `/restablecer-contrasena` · **Roles:** público
 
-Pantalla de inicio de sesión con correo y contraseña usando Firebase. Incluye flujo de recuperación de contraseña (envío de enlace por correo) y página de restablecimiento con nueva contraseña.
+Inicio de sesión con Firebase, envío del enlace de recuperación y restablecimiento de la contraseña.
 
----
+### 🎙️ Asistente de voz
+**Disponible en:** la barra superior de las pantallas de una distribuidora · **Roles:** Gerente, Inventarios y Ventas
+
+Se activa con «Hola GELOX» o con el botón del micrófono. Permite vender por ventanilla y rural, consultar inventario e indicadores, hacer el cierre del día, crear y modificar pedidos y consultar o decidir la recomendación de compras. Muestra un resumen antes de confirmar. Si el backend avisa que se agotó la cuota de IA, el aviso aparece encima de la respuesta y el asistente sigue funcionando.
 
 ### 📊 Dashboard gerencial
 **Ruta:** `/dashboard/gerente` · **Roles:** Gerente
 
-Panel de control con vista ejecutiva del negocio. Incluye tarjetas de KPIs principales, gráfico de barras de inversión vs. ingresos por período, gráfico de dona con distribución de ventas por canal (ventanilla y pedidos rurales), ranking de los 5 comerciantes con mayor volumen y un feed de actividad reciente del sistema.
+KPIs, inversión vs. ingresos, ventas por canal, top 5 comerciantes y actividad reciente.
 
----
+### 👥 Usuarios internos
+**Rutas:** `/usuarios`, `/usuarios/nuevo`, `/usuarios/:id/editar` · **Roles:** Gerente
 
-### 👥 Gestión de usuarios
-**Ruta:** `/usuarios`, `/usuarios/nuevo`, `/usuarios/:id/editar` · **Roles:** Gerente
+Crear, editar, deshabilitar y habilitar los usuarios de la propia distribuidora, sujeto a la cuota de usuarios del plan.
 
-Tabla paginada con todos los usuarios del sistema. Permite crear nuevos usuarios asignando nombre, correo, rol y contraseña inicial. También permite editar datos de un usuario existente y habilitarlo o deshabilitarlo sin eliminarlo permanentemente.
+### 🎨 Identidad visual
+**Ruta:** `/ajustes/identidad` · **Roles:** Gerente
 
----
+Logotipo, favicon, nombre comercial y colores de la distribuidora, con vista previa en la interfaz, planillas, comprobantes y reportes.
+
+### 💳 Liquidación y crédito
+**Ruta:** `/ajustes/liquidacion` · **Roles:** Gerente
+
+Política de crédito por defecto (cupo, plazo y «Bloquear nuevos despachos» o «Permitir despacho con alerta») y esquema de liquidación de comerciantes (margen por producto, comisión porcentual o tarifa fija) con vista previa del cálculo.
 
 ### ⚙️ Ajustes de perfil
-**Ruta:** `/ajustes`, `/inventarios/ajustes`, `/ventas/ajustes` · **Roles:** Todos
+**Rutas:** `/ajustes`, `/inventarios/ajustes`, `/ventas/ajustes`, `/plataforma/ajustes` · **Roles:** todos
 
-Permite a cualquier usuario editar su información personal: foto de perfil, nombre, correo y teléfono. También incluye la opción de cambiar la contraseña con validación de la contraseña actual.
+Foto, nombre, correo, teléfono y cambio de contraseña.
 
----
+### 🛒 Catálogo multimarca
+**Ruta:** `/inventarios/catalogo` · **Roles:** Gerente, Inventarios
 
-### 🛒 Catálogo de productos
-**Ruta:** `/inventarios/catalogo` · **Roles:** Gerente, Encargado de Inventarios
+Productos con SKU propio, código del proveedor, marca, proveedor (solo activos), categoría propia (se puede crear desde el formulario), unidad de compra, factor de conversión y unidad de venta. Filtros por categoría y proveedor.
 
-Listado completo de productos con filtros por nombre o código y paginación. Permite agregar nuevos productos con todos sus atributos, editar los existentes y eliminarlos con confirmación.
+### 🏭 Proveedores
+**Ruta:** `/inventarios/proveedores` · **Roles:** Gerente, Inventarios
 
----
+Registro, edición, activación y desactivación de proveedores con NIT, contacto, tiempo de entrega (días hábiles) y monto mínimo, más indicadores de proveedores activos y entrega promedio.
 
-### 📦 Gestión de inventario
-**Ruta:** `/inventarios/gestion` · **Roles:** Gerente, Encargado de Inventarios
+### 📤 Plantillas de exportación
+**Ruta:** `/inventarios/plantillas` · **Roles:** Gerente, Inventarios
 
-Tabla en tiempo real con el stock actual de cada producto. Incluye un panel lateral de alertas de bajo stock, y permite buscar por nombre, código o estado del producto.
+Formato del archivo de pedido de cada proveedor: modo «Generar filas» o «Rellenar catálogo», columnas, encabezados, nombre del archivo y códigos de homologación, con vista previa.
 
----
+### 📦 Inventario, pedidos y entradas
+**Rutas:** `/inventarios/gestion`, `/inventarios/generar-pedido`, `/inventarios/reporte-pedido`, `/inventarios/pedidos/:id`, `/inventarios/entrada`, `/inventarios/merma` · **Roles:** Gerente, Inventarios
 
-### 📋 Pedido al proveedor
-**Ruta:** `/inventarios/generar-pedido`, `/inventarios/reporte-pedido`, `/inventarios/pedidos/:id` · **Roles:** Gerente, Encargado de Inventarios
+Stock con alertas de bajo stock; pedido por proveedor (solo sus productos, cantidades sugeridas por stock mínimo, entrega estimada y aviso de monto mínimo sin bloquear); descarga del archivo con la plantilla del proveedor; entrada de mercancía comparada con lo pedido; registro de mermas.
 
-Formulario para seleccionar productos y definir las cantidades a solicitar al proveedor. Una vez generado el pedido, se puede visualizar el reporte detallado y descargarlo como archivo Excel para enviarlo al proveedor.
+### 🧠 Recomendación de compras
+**Rutas:** `/inventarios/recomendaciones`, `/inventarios/recomendaciones/historial` · **Roles:** Gerente, Inventarios
 
----
+Calcula qué pedir con el presupuesto disponible, permite aprobar, modificar o rechazar cada producto y genera un pedido por proveedor. Incluye historial y métricas.
 
-### 📥 Entrada de mercancía
-**Ruta:** `/inventarios/entrada` · **Roles:** Gerente, Encargado de Inventarios
+### 🧾 Ventas por ventanilla y pedidos rurales
+**Rutas:** `/ventas/pedidos-ventanilla`, `/ventas/pedidos-rurales` · **Roles:** Gerente, Ventas
 
-Registro de la mercancía recibida del proveedor. Permite comparar las cantidades pedidas contra las cantidades efectivamente recibidas por referencia de producto, detectando diferencias o faltantes.
+Punto de venta con carrito y subtotal en tiempo real; pedidos rurales con cajas y unidades sueltas, clientes recurrentes y costo de envío.
 
----
+### 🏪 Comerciantes, planilla y crédito
+**Rutas:** `/ventas/comerciantes`, `/ventas/comerciantes/:id/informacion`, `/ventas/comerciantes/:id/credito`, `/ventas/comerciantes/:id/planilla-hoy`, `/ventas/planilla/:id` · **Roles:** Gerente, Ventas
 
-### 🗑️ Registro de mermas
-**Ruta:** `/inventarios/merma` · **Roles:** Gerente, Encargado de Inventarios
+- **Mis Comerciantes:** listado, creación, edición y activación (sujeto a la cuota de comerciantes).
+- **Crédito del comerciante:** deuda actual, cupo disponible, planillas vencidas, excepción de crédito («Usar política por defecto» o «Personalizar»), abonos y prórroga de la fecha límite. Solo el Gerente modifica; Ventas consulta.
+- **Planilla del día:** despacho, devoluciones y liquidación con el esquema vigente y el efectivo recibido. Si el crédito lo impide, muestra «Despacho bloqueado»; con la política de alerta, «Despacho registrado con alerta de crédito». La planilla liquidada queda cerrada.
 
-Formulario para registrar pérdidas o deterioro de productos del inventario, indicando el producto afectado, la cantidad y el motivo de la merma.
+### 💰 Reportes
+**Rutas:** `/reportes`, `/reportes/ventas-dia`, `/ventas/reportes`, `/cierres-caja`, `/cierres-caja/:id`
 
----
+- **Análisis de rentabilidad** (Gerente): inversión, ingresos, utilidad y margen por período y por canal. Exporta a Excel o PDF con la identidad de la distribuidora y las secciones marcadas (Resumen, Inversión vs ingresos, Rentabilidad por canal y Top 5 comerciantes); no deja exportar sin sección o con un rango invertido.
+- **Reporte diario de ventas** (Gerente y Ventas) y **cierre de caja** (Gerente).
 
-### 🧾 Ventas por ventanilla
-**Ruta:** `/ventas/pedidos-ventanilla` · **Roles:** Gerente, Encargado de Ventas
+### 🌐 Landing pública
+**Rutas:** `/tienda/:subdominio` (y `/landing`) · **Roles:** público
 
-Interfaz de punto de venta con catálogo visual de productos disponibles. El encargado selecciona ítems que se agregan a un carrito con subtotal en tiempo real. Al confirmar, se registra la venta y se descuenta el inventario.
+Landing de cada distribuidora con su identidad, catálogo por categoría, ubicación, horario y botón de WhatsApp. Una distribuidora suspendida, inactiva o inexistente no muestra landing.
 
----
+### 🛰️ Plataforma (Superadministrador)
+**Rutas:** `/plataforma/panel`, `/plataforma/distribuidoras`, `/plataforma/distribuidoras/nueva`, `/plataforma/distribuidoras/:id`, `/plataforma/planes`, `/plataforma/auditoria`
 
-### 🚜 Pedidos rurales
-**Ruta:** `/ventas/pedidos-rurales` · **Roles:** Gerente, Encargado de Ventas
-
-Formulario para registrar pedidos de clientes rurales con venta mixta (cajas completas y unidades sueltas). Permite buscar y seleccionar clientes recurrentes, facilitando el historial y la gestión de pedidos frecuentes.
-
----
-
-### 🏪 Gestión de comerciantes
-**Ruta:** `/ventas/comerciantes`, `/ventas/comerciantes/:id/informacion` · **Roles:** Gerente, Encargado de Ventas
-
-Listado de los comerciantes activos del negocio con su información de contacto. Permite crear nuevos comerciantes, editar sus datos y activar o desactivar su estado en el sistema.
-
----
-
-### 📝 Planilla diaria
-**Ruta:** `/ventas/comerciantes/:id/planilla-hoy`, `/ventas/planilla/:id` · **Roles:** Gerente, Encargado de Ventas
-
-Módulo central de despacho. Permite registrar los productos enviados a cada comerciante, las devoluciones al final del día y la liquidación de la planilla con el cálculo automático de lo vendido. Incluye historial de planillas anteriores e impresión en formato estructurado.
-
----
-
-### 💰 Reportes financieros
-**Ruta:** `/reportes` · **Roles:** Gerente
-
-Resumen financiero con filtros de período (día, semana, mes, rango personalizado). Muestra inversión total, ingresos, utilidad bruta y margen de rentabilidad, acompañados de gráficas comparativas por período y desglose por canal de venta.
-
----
-
-### 🗄️ Cierre de caja
-**Ruta:** `/cierres-caja`, `/cierres-caja/:id` · **Roles:** Gerente
-
-Registro del dinero físico recibido al final del día por cada canal de venta (ventanilla y rural). El sistema compara automáticamente el valor físico ingresado contra el valor digital registrado, marcando diferencias. Incluye historial de cierres anteriores con detalle por cierre.
-
----
-
-### 📈 Reporte diario de ventas
-**Ruta:** `/reportes/ventas-dia`, `/ventas/reportes` · **Roles:** Gerente, Encargado de Ventas
-
-Vista de los indicadores operativos del día: totales por canal, tabla de transacciones realizadas y resumen de cierre operativo para finalizar la jornada.
-
----
-
-### 🌐 Landing page pública
-**Ruta:** `/landing` · **Roles:** Público (sin login)
-
-Página pública de presentación de la heladería Mágico Sabor. Incluye secciones de hero, beneficios, catálogo de productos visible sin autenticación, proceso de pedido, ubicación y horario. Botón flotante de contacto por WhatsApp.
+- **Panel:** distribuidoras por estado, usuarios, ventas, almacenamiento y uso de IA por período, con el consumo de cuotas de cada distribuidora (en ámbar desde el 80 %).
+- **Distribuidoras:** registro con plan y gerente titular, detalle con consumo, cambio de estado (prueba, activo, suspendido, inactivo), asignación de plan con motivo y reenvío del acceso.
+- **Planes:** planes de suscripción con precio y cuotas (usuarios, productos, comerciantes, almacenamiento y llamadas de IA; vacío = sin límite).
+- **Auditoría:** log global con filtros por distribuidora, usuario, acción y fechas.
 
 ---
 
 ## 🔐 Roles y acceso
 
-| Módulo | Gerente | Enc. Inventarios | Enc. Ventas |
-|---|:---:|:---:|:---:|
-| Dashboard gerencial | ✅ | ❌ | ❌ |
-| Gestión de usuarios | ✅ | ❌ | ❌ |
-| Reportes financieros | ✅ | ❌ | ❌ |
-| Historial de cierres de caja | ✅ | ❌ | ❌ |
-| Catálogo de productos | ✅ | ✅ | ❌ |
-| Gestión de inventario | ✅ | ✅ | ❌ |
-| Pedido al proveedor | ✅ | ✅ | ❌ |
-| Entrada de mercancía | ✅ | ✅ | ❌ |
-| Registro de mermas | ✅ | ✅ | ❌ |
-| Ventas por ventanilla | ✅ | ❌ | ✅ |
-| Pedidos rurales | ✅ | ❌ | ✅ |
-| Gestión de comerciantes | ✅ | ❌ | ✅ |
-| Planilla diaria | ✅ | ❌ | ✅ |
-| Reporte diario de ventas | ✅ | ❌ | ✅ |
-| Ajustes de perfil | ✅ | ✅ | ✅ |
-| Landing page | Público | Público | Público |
+| Módulo | Superadmin | Gerente | Inventarios | Ventas |
+|---|:---:|:---:|:---:|:---:|
+| Plataforma (panel, distribuidoras, planes, auditoría) | ✅ | ❌ | ❌ | ❌ |
+| Dashboard, usuarios, reportes y cierres de caja | ❌ | ✅ | ❌ | ❌ |
+| Identidad visual, liquidación y crédito por defecto | ❌ | ✅ | ❌ | ❌ |
+| Catálogo, proveedores, plantillas e inventario | ❌ | ✅ | ✅ | ❌ |
+| Pedidos, entradas, mermas y recomendaciones | ❌ | ✅ | ✅ | ❌ |
+| Ventas, comerciantes, crédito del comerciante y planillas | ❌ | ✅ | ❌ | ✅ |
+| Reporte diario de ventas | ❌ | ✅ | ❌ | ✅ |
+| Asistente de voz | ❌ | ✅ | ✅ | ✅ |
+| Ajustes de perfil | ✅ | ✅ | ✅ | ✅ |
+| Landing pública | Público | Público | Público | Público |
 
 ---
 
 ## 🔑 Variables de entorno
 
-Crea un archivo `.env` en la raíz del proyecto con las siguientes variables:
+Crea un archivo `.env` en la raíz del proyecto:
 
 ```env
 # URL base del backend
 VITE_API_BASE_URL=https://gelox-backend.onrender.com
 
-# Configuración de Firebase
+# Firebase
 VITE_FIREBASE_API_KEY=tu_api_key
 VITE_FIREBASE_AUTH_DOMAIN=tu_proyecto.firebaseapp.com
 VITE_FIREBASE_PROJECT_ID=tu_proyecto_id
@@ -242,7 +208,23 @@ VITE_FIREBASE_MESSAGING_SENDER_ID=tu_sender_id
 VITE_FIREBASE_APP_ID=tu_app_id
 ```
 
-> Todas las variables deben llevar el prefijo `VITE_` para que Vite las exponga al bundle del cliente.
+### Datos simulados (solo desarrollo)
+
+Cada módulo puede trabajar con datos simulados sin backend. Se activan solo con el valor `true`; sin la variable se usa el backend real. **No las configures en producción.**
+
+| Variable | Módulo |
+|---|---|
+| `VITE_USAR_MOCK_IT2` | Plataforma, distribuidoras e identidad (en desarrollo también intercepta las peticiones de Axios) |
+| `VITE_USAR_MOCK_IT3` | Proveedores y catálogo multimarca |
+| `VITE_USAR_MOCK_CREDITO` | Crédito y liquidación |
+| `VITE_USAR_MOCK_EXPORTACION` | Plantillas y exportación de reportes |
+| `VITE_USAR_MOCK_USUARIOS` | Usuarios internos |
+| `VITE_USAR_MOCK_VOZ` | Asistente de voz |
+| `VITE_MOCK_CIERRE` | Cierre de caja |
+
+También existe `mock-server.js` (`node mock-server.js`), un servidor que simula endpoints del backend.
+
+> Todas las variables llevan el prefijo `VITE_` para que Vite las exponga al cliente.
 
 ---
 
@@ -250,37 +232,29 @@ VITE_FIREBASE_APP_ID=tu_app_id
 
 ### Prerrequisitos
 
-- Node.js >= 18
-- npm >= 9
-- El servidor de `gelox-backend` corriendo y accesible en la URL configurada en `VITE_API_BASE_URL`
+- Node.js 20.19 o superior (lo exige Vite 8)
+- pnpm (recomendado) o npm
+- `gelox-backend` accesible en la URL de `VITE_API_BASE_URL`
 
 ### Pasos
 
 ```bash
-# 1. Clonar el repositorio
-git clone https://github.com/tu-org/gelox-frontend.git
+git clone https://github.com/EmersonVera/gelox-frontend.git
 cd gelox-frontend
-
-# 2. Instalar dependencias
-npm install
-
-# 3. Configurar variables de entorno
-cp .env.example .env
-# Edita .env con tus valores reales
-
-# 4. Iniciar el servidor de desarrollo
-npm run dev
+pnpm install          # o: npm install
+# crea .env con las variables de la sección anterior
+pnpm dev              # o: npm run dev
 ```
 
-La aplicación estará disponible en `http://localhost:5173`.
+La aplicación queda en `http://localhost:5173`.
 
-### Scripts disponibles
+### Scripts
 
 ```bash
-npm run dev      # Servidor de desarrollo con hot-reload
-npm run build    # Build de producción en /dist
-npm run preview  # Previsualización del build de producción
-npm run lint     # Análisis estático con ESLint
+pnpm dev       # Servidor de desarrollo
+pnpm build     # Build de producción en /dist
+pnpm preview   # Previsualiza el build
+pnpm lint      # ESLint
 ```
 
 ---
@@ -289,85 +263,57 @@ npm run lint     # Análisis estático con ESLint
 
 ```
 src/
-├── api/
-│   └── axiosConfig.js        # Instancia de Axios con interceptor JWT
-├── assets/
-│   ├── hero.png              # Imagen hero de la landing
-│   └── logo.png              # Logo de la aplicación
-├── auth/
-│   └── firebase.js           # Inicialización del SDK de Firebase
+├── api/axiosConfig.js     # Axios con interceptor de token (y mocks de IT2 en desarrollo)
+├── assets/                # Imágenes y logo
+├── auth/firebase.js       # Inicialización de Firebase
 ├── components/
-│   ├── administrador/        # Sidebar del rol Gerente
-│   ├── catalogo/             # Modales de creación/edición/eliminación de productos
-│   ├── comerciantes/         # Formulario de nuevo comerciante y sidebar
-│   ├── dashboard/            # KPIs, gráficos y feed del dashboard gerencial
-│   ├── inventarios/          # Control de cantidades y sidebar de inventarios
-│   ├── landing/              # Secciones de la página pública
-│   ├── reportes/             # Tabla de rentabilidad por canal
-│   ├── ui/                   # Componentes reutilizables (Select, Paginación)
-│   ├── ventas/               # Sidebar del módulo de ventas
-│   ├── AppLayout.jsx         # Layout principal (Sidebar + Navbar + contenido)
-│   ├── CierreCaja.jsx        # Componente de cierre de caja
-│   ├── FiltroPeriodo.jsx     # Selector de rango de fechas reutilizable
-│   ├── Navbar.jsx            # Barra superior con alertas y perfil
-│   ├── Sidebar.jsx           # Router de sidebars según el rol activo
-│   └── SuccessToast.jsx      # Notificación de éxito reutilizable
-├── context/
-│   └── AuthContext.jsx       # Estado global de autenticación y rol
+│   ├── administrador/     # Sidebar del Gerente
+│   ├── catalogo/          # Formulario de producto y campos multimarca
+│   ├── comerciantes/      # Formulario y sidebar de comerciantes
+│   ├── dashboard/         # KPIs, gráficos y feed
+│   ├── inventarios/       # Proveedores, cantidades y sidebar
+│   ├── landing/           # Secciones de la landing pública
+│   ├── plataforma/        # Planes, consumo de cuotas, auditoría y sidebar del Superadministrador
+│   ├── reportes/          # Tablas de reportes
+│   ├── ui/                # Componentes reutilizables
+│   ├── ventas/            # Crédito del comerciante, prórroga y sidebar de ventas
+│   ├── voz/               # Asistente de voz (micrófono, panel y vistas de respuesta)
+│   ├── EncabezadoDocumento.jsx  # Encabezado con la identidad de la distribuidora
+│   └── Navbar.jsx · Sidebar.jsx · AppLayout.jsx
+├── context/AuthContext.jsx  # Sesión, rol y distribuidora
 ├── hooks/
-│   └── useScrollHighlight.js # Hook para resaltar elementos al hacer scroll
 ├── mocks/
-│   └── cierreCajaMock.js     # Datos de ejemplo para desarrollo local
 ├── pages/
-│   ├── administrador/        # Páginas exclusivas del rol Gerente
-│   ├── components/           # Páginas compartidas (Ajustes, CambiarContraseña)
-│   ├── inventarios/          # Páginas del módulo de inventarios
-│   ├── ventas/               # Páginas del módulo de ventas
-│   ├── LandingPage.jsx       # Página pública de presentación
-│   ├── Login.jsx             # Inicio de sesión
-│   ├── RecuperarContrasena.jsx
-│   └── RestablecerContrasena.jsx
-├── routes/
-│   ├── AppRouter.jsx         # Definición completa de rutas de la aplicación
-│   └── ProtectedRoute.jsx    # Guard de rutas por rol
-├── services/
-│   ├── inventarioService.js  # Llamadas API del módulo de inventarios
-│   ├── perfilService.js      # Llamadas API de ajustes de perfil
-│   ├── reporteService.js     # Llamadas API de reportes financieros
-│   ├── usuariosService.js    # Llamadas API de gestión de usuarios
-│   └── ventasService.js      # Llamadas API del módulo de ventas
-├── App.jsx                   # Raíz: AuthProvider > AppRouter
-├── index.css                 # Fuentes globales y keyframes de animación
-└── main.jsx                  # Punto de entrada de React
+│   ├── administrador/     # Dashboard, usuarios, reportes, identidad, liquidación, cierres
+│   ├── components/        # Páginas compartidas (Ajustes)
+│   ├── inventarios/       # Catálogo, proveedores, plantillas, pedidos, recomendaciones…
+│   ├── plataforma/        # Panel, distribuidoras, planes y auditoría
+│   ├── ventas/            # Ventas, comerciantes, crédito y planillas
+│   └── LandingPage.jsx · Login.jsx · …
+├── routes/                # AppRouter y ProtectedRoute
+├── services/              # Llamadas a la API por módulo (y mocks/)
+├── utils/errores.js       # Mensajes de error del backend (cuotas, duplicados…)
+├── App.jsx
+├── index.css
+└── main.jsx
 ```
+
+---
 
 ## 🔌 Conexión con el backend
 
-### URL base
+- **URL base:** `VITE_API_BASE_URL`. En desarrollo, Vite tiene un proxy que redirige `/api` a `https://gelox-backend.onrender.com` para evitar problemas de CORS.
+- **Token:** el interceptor de Axios pide a Firebase un token vigente (`user.getIdToken()`) en cada petición y lo envía en `Authorization: Bearer <token>`. Firebase renueva el token, que vence cada 60 minutos, sin que el usuario lo note.
+- **Archivos:** en las peticiones `multipart/form-data` (fotos, imágenes de productos, logotipo) el interceptor quita el `Content-Type` para que el navegador ponga el `boundary`. El backend admite archivos de hasta 5 MB y además aplica la cuota de almacenamiento del plan.
 
-La URL del backend se configura mediante la variable de entorno `VITE_API_BASE_URL`. En desarrollo, Vite también dispone de un proxy que redirige las peticiones a `/api` hacia `https://gelox-backend.onrender.com`, evitando problemas de CORS durante el desarrollo local.
+---
 
-### Interceptor de Axios — `src/api/axiosConfig.js`
+## ☁️ Despliegue
 
-Cada petición HTTP adjunta automáticamente el token de Firebase en el encabezado `Authorization`:
+Se despliega en **Render** como Static Site desde la rama principal: comando de build `npm run build` (o `pnpm build`) y directorio publicado `dist`.
 
-```js
-// src/api/axiosConfig.js (simplificado)
-instance.interceptors.request.use(async (config) => {
-  const user = auth.currentUser;
-  if (user) {
-    const token = await user.getIdToken();
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
-```
-
-El interceptor también maneja correctamente las peticiones `multipart/form-data` (subida de fotos de perfil), eliminando el encabezado `Content-Type` para que el navegador lo genere con el `boundary` correcto.
-
-### Expiración del token
-
-Firebase ID Tokens expiran cada **60 minutos**. El SDK de Firebase renueva el token automáticamente en segundo plano. Al llamar a `user.getIdToken()` en el interceptor, Firebase devuelve siempre un token fresco, sin que el usuario perciba la renovación.
+- Frontend: `https://gelox-frontend.onrender.com`
+- Backend: `https://gelox-backend.onrender.com`
 
 ---
 
@@ -383,6 +329,3 @@ Firebase ID Tokens expiran cada **60 minutos**. El SDK de Firebase renueva el to
 | Angie Nikol Ortiz Amaya | Desarrollador Frontend, Tester |
 | Alejandro Ovallos Torrado | Desarrollador Backend, Tester |
 | Israel Bulla Rey | Desarrollador Frontend, Tester |
-
----
-
