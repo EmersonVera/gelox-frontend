@@ -66,7 +66,7 @@ const inputErr    = 'border-danger ring-2 ring-danger/20 bg-error-bg';
 
 /* ── Component ── */
 export default function CambiarContrasena({ open, onClose, onSuccess }) {
-  const { perfil, usuario } = useAuth();
+  const { usuario } = useAuth();
 
   const [showActual,       setShowActual]       = useState(false);
   const [showNueva,        setShowNueva]        = useState(false);

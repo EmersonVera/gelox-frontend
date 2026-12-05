@@ -105,14 +105,6 @@ function BadgeConciliacion({ estado, diferencia }) {
 }
 
 export default function VistaCierreDia({ datos }) {
-  if (!datos) {
-    return (
-      <p className="text-sm text-muted">
-        No hay datos de cierre para mostrar.
-      </p>
-    );
-  }
-
   const {
     periodo,
     ingresosVentanilla,
@@ -124,7 +116,7 @@ export default function VistaCierreDia({ datos }) {
     variacionRural,
     variacionComerciantes,
     conciliacion,
-  } = datos;
+  } = datos ?? {};
 
   const ingresosPorCanal = {
     ventanilla: ingresosVentanilla,
@@ -183,6 +175,14 @@ export default function VistaCierreDia({ datos }) {
     : conciliacionActiva.tieneDiferencias
       ? "diferencia"
       : "sin-diferencias";
+
+  if (!datos) {
+    return (
+      <p className="text-sm text-muted">
+        No hay datos de cierre para mostrar.
+      </p>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-4">

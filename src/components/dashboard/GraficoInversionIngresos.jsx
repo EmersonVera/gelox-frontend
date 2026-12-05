@@ -2,13 +2,6 @@ import { useEffect, useState } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import api from '../../api/axiosConfig';
 
-const MOCK_INVERSION = [
-  { semana: 'Semana 1', ingresos: 1250000, inversion: 650000 },
-  { semana: 'Semana 2', ingresos: 1800000, inversion: 950000 },
-  { semana: 'Semana 3', ingresos: 1750000, inversion: 400000 },
-  { semana: 'Semana 4', ingresos: 1100000, inversion: 850000 },
-];
-
 export default function GraficoInversionIngresos() {
   const [data, setData] = useState([]);
   const [cargando, setCargando] = useState(true);

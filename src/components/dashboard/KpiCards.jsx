@@ -65,12 +65,6 @@ function Badge({ valor, tipo }) {
   );
 }
 
-const MOCK_KPIS = {
-  ingresosDia:   { valor: 1250000, variacion: 12 },
-  gananciaNeta:  { valor: 450000,  variacion: 5  },
-  comerciantes:  { activos: 24, total: 26, estado: 'Alto' },
-};
-
 export default function KpiCards() {
   const [data, setData] = useState(null);
   const [cargando, setCargando] = useState(true);

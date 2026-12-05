@@ -85,7 +85,7 @@ const navItemBase =
   'flex items-center gap-3 px-4 py-3 rounded-xl text-sm transition duration-300 active:scale-[0.97] w-full text-left font-display';
 
 export default function SidebarVentas({ open, onClose }) {
-  const { perfil, logout, rol } = useAuth();
+  const { logout, rol } = useAuth();
   const { identidad } = useIdentidad();
   const nombreComercial = identidad?.nombreComercial || 'GELOX';
   const navigate = useNavigate();

@@ -220,7 +220,6 @@ export default function PedidoVentanilla() {
     }, 500);
 
     return () => { if (calcTimerRef.current) clearTimeout(calcTimerRef.current); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cartItems]);
 
   /* ── Acciones de carrito ── */

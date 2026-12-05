@@ -4,12 +4,6 @@ import api from '../../api/axiosConfig';
 
 const COLORES = ['#9e2016', '#1b1b1c', '#e7e5e4'];
 
-const MOCK_CANALES = [
-  { canal: 'Comerciantes', porcentaje: 55 },
-  { canal: 'Ventanilla',   porcentaje: 30 },
-  { canal: 'Rural',        porcentaje: 15 },
-];
-
 export default function GraficoVentasPorCanal() {
   const [data, setData] = useState([]);
   const [cargando, setCargando] = useState(true);
