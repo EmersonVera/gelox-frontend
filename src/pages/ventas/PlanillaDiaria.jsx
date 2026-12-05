@@ -80,7 +80,7 @@ export default function PlanillaDiaria() {
   const comerciante = useMemo(() => {
     const fromState = location.state?.comerciante;
     if (fromState) {
-      try { sessionStorage.setItem(`planilla_com_${fromState.id}`, JSON.stringify(fromState)); } catch {}
+      try { sessionStorage.setItem(`planilla_com_${fromState.id}`, JSON.stringify(fromState)); } catch { /* sessionStorage no disponible: se ignora */ }
       return fromState;
     }
     try {
@@ -353,7 +353,6 @@ export default function PlanillaDiaria() {
   /* ── Entrar a modo edición: muestra planilla completa con cantidades reales ── */
   const handleEntrarEdicion = async () => {
     // Los ítems despachados son la fuente de verdad (preservar su salida)
-    const despachadoMap = Object.fromEntries(filas.map(f => [f.productoId, f]));
     const despachadoIds = new Set(filas.map(f => f.productoId));
 
     // Cargar productos no despachados (del catálogo con stock)

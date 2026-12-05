@@ -210,7 +210,6 @@ export default function PedidoRural() {
       });
       setErrores({});
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clientes]);
 
   const handleCloseNuevo = () => {
@@ -1012,7 +1011,7 @@ export default function PedidoRural() {
                 {[
                   { label: 'Nombre',   key: 'nombre',   type: 'text', ph: 'Nombre completo', req: true },
                   { label: 'Teléfono', key: 'telefono', type: 'tel',  ph: 'Ej: 3001234567',  req: true },
-                ].map(({ label, key, type, ph, req }) => (
+                ].map(({ label, key, type, ph }) => (
                   <div key={key} className="flex flex-col gap-1.5">
                     <label className="text-xs font-semibold text-zinc-500 uppercase tracking-wider font-inter">
                       {label}<span className="text-red-500 ml-0.5 normal-case font-normal tracking-normal"> *</span>

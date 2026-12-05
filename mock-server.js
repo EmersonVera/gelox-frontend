@@ -4,6 +4,7 @@
  * Uso: node mock-server.js
  */
 import http from 'http';
+import { Buffer } from 'node:buffer';
 
 const PORT = 8080;
 

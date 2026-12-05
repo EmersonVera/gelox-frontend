@@ -1,7 +1,6 @@
 // src/pages/ventas/MisComerciantess.jsx
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
 import AppLayout from '../../components/AppLayout';
 import NuevoComerciante from '../../components/comerciantes/NuevoComerciante';
 import SuccessToast from '../../components/SuccessToast';
@@ -11,7 +10,6 @@ function AlertIcon() { return <svg width="15" height="15" viewBox="0 0 24 24" fi
 function XIcon({ size = 16 }) { return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>; }
 
 export default function MisComerciantess() {
-  const { token } = useAuth();
   const navigate = useNavigate();
   const [comerciantes, setComerciantess] = useState([]);
   const [total, setTotal]               = useState(0);

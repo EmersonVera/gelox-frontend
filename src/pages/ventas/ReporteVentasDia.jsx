@@ -71,23 +71,6 @@ function VariacionBadge({ valor }) {
 }
 
 // BtnPagina mantenido para compatibilidad con otros usos en el archivo
-function BtnPagina({ children, onClick, disabled }) {
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      className={`w-8 h-8 rounded-[8px] border border-[#e7e5e4] flex items-center justify-center
-        transition-colors font-['Inter'] text-[14px]
-        ${disabled
-          ? 'text-[#d6d3d1] cursor-not-allowed bg-white'
-          : 'text-[#78716c] hover:bg-[#f6f3f3] bg-white cursor-pointer'
-        }`}
-    >
-      {children}
-    </button>
-  );
-}
-
 /* ── Página principal ────────────────────────────────────────────────── */
 
 export default function ReporteVentasDia() {

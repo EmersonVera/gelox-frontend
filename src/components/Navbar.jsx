@@ -106,7 +106,6 @@ function AlertasBell({ token }) {
     return () => document.removeEventListener('mousedown', handler);
   }, [open]);
 
-  const count = alertas.length;
   const unreadCount = alertas.filter(a => !readIds.has(String(a.id))).length;
 
   const handleLeerTodo = () => {

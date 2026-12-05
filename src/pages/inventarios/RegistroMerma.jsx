@@ -28,7 +28,7 @@ export default function RegistroMerma() {
   const [error, setError]                   = useState('');
   const [toast, setToast]                   = useState({ show: false, msg: '', type: 'success' });
   const [errorProductos, setErrorProductos] = useState('');
-  const [cargandoProd, setCargandoProd]     = useState(true);
+  const [, setCargandoProd]                 = useState(true);
 
   useEffect(() => {
     setCargandoProd(true);

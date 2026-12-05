@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import api from "../api/axiosConfig";
 
 function CajaIcon() {
@@ -21,23 +21,6 @@ function CajaIcon() {
   );
 }
 
-function CalendarIcon() {
-  return (
-    <svg
-      width="14"
-      height="14"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <rect x="3" y="4" width="18" height="18" rx="2" />
-      <path d="M16 2v4M8 2v4M3 10h18" />
-    </svg>
-  );
-}
 
 const fmt = (n) =>
   new Intl.NumberFormat("es-CO", {
@@ -88,14 +71,14 @@ const MONTOS_VACIOS = { ventanilla: "", rural: "", comerciantes: "" };
 const ERRORES_VACIOS = { ventanilla: false, rural: false, comerciantes: false };
 
 export default function CierreCaja({ efectivoEsperado = 0 }) {
-  const [fechaSeleccionada, setFechaSeleccionada] = useState(HOY);
+  const [fechaSeleccionada] = useState(HOY);
 
   const [montos, setMontos] = useState(MONTOS_VACIOS);
   const [procesando, setProcesando] = useState(false);
   const [error, setError] = useState("");
-  const [exitoso, setExitoso] = useState(false);
   const [erroresInput, setErroresInput] = useState(ERRORES_VACIOS);
   const [cierreExistente, setCierreExistente] = useState(false);
+  const [, setExitoso] = useState(false);
   const [cargandoEstado, setCargandoEstado] = useState(true);
   const [errorVerificacion, setErrorVerificacion] = useState("");
 
@@ -148,16 +131,6 @@ export default function CierreCaja({ efectivoEsperado = 0 }) {
       cancelado = true;
     };
   }, [fechaSeleccionada, esFechaPermitida]);
-
-  // Al cambiar de fecha, limpiar el formulario
-  const handleCambioFecha = useCallback((e) => {
-    setFechaSeleccionada(e.target.value);
-    setMontos(MONTOS_VACIOS);
-    setErroresInput(ERRORES_VACIOS);
-    setError("");
-    setExitoso(false);
-    setCargandoEstado(true);
-  }, []);
 
   const totalFisico = CANALES.reduce(
     (sum, c) => sum + parseMonto(montos[c.key]),
